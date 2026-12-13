@@ -1,2 +1,4 @@
 import { render } from 'preact';
-render(<p>LiftLog</p>, document.getElementById('app')!);
+import { App } from './ui/App';
+
+render(<App />, document.getElementById('app')!);
