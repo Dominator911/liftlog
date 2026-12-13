@@ -1,78 +1,121 @@
 # LiftLog: workout tracker (design)
 
-Date: 2026-12-13 · Status: approved by owner ("that's good for now, keep it simple")
+Date: 2026-12-13 · Revision 2 (owner changed scope: no history import, no plate calculator;
+added exercise database and equivalents) · Status: awaiting owner approval of revision 2
 
 ## Intent
 
-A personal strength-training logger for one person's phone, used mid-workout at the gym.
-It replaces the owner's use of Strong (free tier), whose paywall blocks features they want.
-The owner should be able to bring their existing Strong history across and never lose data.
-LiftLog is an original app: it does the same job but does not copy Strong's name, branding
-or visual design.
+A personal strength-training logger for one person's phone, used mid-workout. It replaces
+Strong's free tier. Its distinguishing feature: when the owner is in a different gym (or a
+machine is taken), they can find an alternative exercise and get a sensible starting weight
+for it, worked out from their own lifts. LiftLog is an original app; it does not copy
+Strong's name, branding or look.
 
 ## Goals
 
-- Installable from a link onto the phone's home screen; works fully offline at the gym.
-- Unlimited routines (templates). Start a workout from a routine or from empty.
-- Fast set logging: weight × reps per set, tick to complete. Each set shows what was done
-  last time for that exercise ("previous"), so there is a number to beat.
-- Rest timer that starts automatically when a set is ticked; default length set per exercise.
-- Progress per exercise: chart of estimated 1-rep max, best set, and volume over time;
-  personal records (PRs) flagged the moment they happen; full workout history.
-- Plate calculator (which plates per side for a target weight) and auto warm-up sets.
-- Import of Strong's CSV export so past history, charts and PRs appear from day one.
-- Export/backup of all data to a file, and restore from that file.
+1. **Logging:** start a workout empty or from a routine; per set log weight × reps and tick
+   it done; each set shows what was done last time ("previous").
+2. **Routines:** unlimited, editable.
+3. **Rest timer:** starts when a set is ticked; default length per exercise, adjustable.
+4. **Progress:** per-exercise chart (estimated 1RM, heaviest weight, volume), personal
+   records flagged when they happen, full history.
+5. **Exercise database:** every exercise in the Free Exercise DB (887 entries; public-domain
+   data) searchable by name, muscle and equipment, with instructions; the owner can add
+   custom exercises and variations.
+6. **Equivalents:** from any exercise (in a workout or in the database) show close
+   alternatives and, for each, a suggested working weight for the owner's usual reps.
+7. **Backup:** export all data to a file and restore it.
 
-## Non-goals (for now)
+## Non-goals
 
-Accounts, cloud sync, multiple devices, social/sharing, watch apps, cardio/GPS tracking,
-nutrition, AI coaching.
+Strong history import, plate calculator, warm-up generator, accounts, cloud sync, multiple
+devices, social, watch apps, exercise photos (the dataset's images are not cleared for
+reuse), equivalents for bodyweight / band / stretching / cardio exercises.
 
-## Anti-goals (failure even if it "works")
+## Anti-goals
 
-- Losing logged data (a refresh, an update or a crash must never drop a workout in progress).
-- Slow or fiddly logging: more taps than Strong to log a set.
-- Needing a network connection at the gym.
+- Losing logged data (reload, update or crash mid-workout must not drop anything).
+- Logging slower than Strong.
+- Suggesting a weight with false confidence: a guess must look like a guess, and should err
+  light rather than heavy (injury risk).
 
 ## Constraints
 
-- Single user, data stored on the device (IndexedDB). No server.
-- Must work on a phone browser (iOS Safari and Android Chrome) as an installed PWA.
-- Static hosting only (GitHub Pages).
-- Units: kg by default, lb as a setting; imported Strong data keeps its numbers.
+- Single user; all data on the device (IndexedDB); works without signal once loaded.
+- Phone browsers (iOS Safari, Android Chrome), installable to the home screen.
+- Static hosting (GitHub Pages). Exercise data bundled with the app, not fetched at runtime.
+- Units: kg default, lb setting; stored internally in kg.
 
-## Approaches considered
+## Approaches considered (equivalents)
 
-1. **Installable web app (PWA): chosen.** One codebase, installs from a link, offline via a
-   service worker, free static hosting, no app-store review. Trade-off: iOS limits some PWA
-   features (e.g. background timers/notifications are unreliable), and browser storage can
-   in rare cases be cleared, mitigated by export/backup and requesting persistent storage.
-2. Native app (React Native / Expo). Best device integration (notifications, watch), but
-   needs app-store builds or sideloading and a lot more setup. Overkill for "keep it simple".
-3. Spreadsheet/Notion template. No build, but slow to log mid-set and no timer, charts or PRs.
-   Fails the "fast logging" anti-goal.
+1. Built-in ratio table only: answers from day one, but only for exercises in the table, and
+   machines vary by brand.
+2. Personal ratios only: accurate for the owner but useless until both exercises are logged.
+3. **Hybrid: chosen by owner.** Table gives a day-one estimate labelled "estimate, start
+   light"; once the owner has logged both exercises, their own ratio replaces it, labelled
+   "from your logs".
 
-## Decided "how" (builder's calls, stated to the owner)
+(App platform: an installable web app was chosen over a native app or a spreadsheet: one
+codebase, no app store, free hosting.)
 
-- TypeScript + Preact + Vite; vite-plugin-pwa for the service worker and manifest.
-- IndexedDB for storage (via the small `idb` wrapper). Workout-in-progress is saved after
-  every change.
-- Charts drawn as small hand-written SVG components (no chart library).
-- Tests: Vitest for logic (1RM, PRs, plate math, warm-ups, CSV import, previous-set lookup),
-  plus a browser check of the main flows.
-- Hosting: GitHub Pages from a repository the owner chooses at ship time.
-- Estimated 1RM uses the Epley formula: weight × (1 + reps / 30); 1-rep sets use the weight.
+## How equivalents work
 
-## Strong CSV import notes
+**Movement groups.** Every strength exercise belongs to one movement group, e.g. horizontal
+press, incline press, vertical press, chest fly, horizontal row, vertical pull, squat, hip
+hinge, lunge/split squat, leg press, knee extension, knee flexion, hip thrust/bridge, calf
+raise, biceps curl, triceps extension, lateral raise, rear-delt, shrug, core. Groups come
+from a hand-written mapping for the common exercises plus rules on the dataset's fields
+(name keywords, primary muscle, force, mechanic) for the rest; anything unmatched is "other"
+and gets no equivalents.
 
-Strong exports one row per set with columns such as: Date, Workout Name, Duration,
-Exercise Name, Set Order, Weight, Reps, Distance, Seconds, Notes, Workout Notes, RPE.
-Delimiter has varied (`,` or `;`); the parser must detect it, handle quoted fields, group
-rows into workouts by Date + Workout Name, skip warm-up/empty rows sensibly, and create any
-exercises it has not seen. Re-importing the same file must not duplicate workouts.
+**Strength coefficients.** Within a group, each exercise has a coefficient relative to the
+group's anchor lift (e.g. horizontal press anchor = barbell bench press = 1.00; dumbbell
+bench press ≈ 0.38 *per dumbbell*; incline barbell ≈ 0.82). The table covers the common
+exercises of each group. Exercises without a table entry get a default from their
+equipment within the group (e.g. dumbbell per hand, cable, machine) and are marked lower
+confidence. Machine and cable values are always marked "varies by machine".
+
+**Estimate.** Using estimated 1RM (Epley: weight × (1 + reps / 30)):
+- Source lift = the owner's best recent (last 12 weeks, completed sets) e1RM on the
+  exercise they are swapping from; if they have none, their most recent logged lift in
+  the same group.
+- If the owner has logged both source and target in the last 12 weeks → use their own
+  ratio between them ("from your logs").
+- Otherwise → `target e1RM = source e1RM × coef(target) / coef(source)`, then multiply by
+  0.9 to err light ("estimate, start light").
+- Suggested working weight for the owner's usual rep count on the source exercise
+  (default 8): `e1RM / (1 + reps / 30)`, rounded **down** to the equipment's step
+  (barbell 2.5 kg, dumbbell 2 kg, machine/cable 5 kg; lb: 5, 5, 10).
+- No source data in the group → list alternatives without weights.
+
+**Alternatives list.** Same movement group, ranked: same primary muscle first, then
+exercises the owner has logged, then table entries. Filter chips for equipment available
+("This gym has: barbell, dumbbells, cables, machines, Smith, kettlebells"), remembered
+between uses.
+
+## Decided "how"
+
+TypeScript + Preact + Vite; vite-plugin-pwa; IndexedDB via `idb`; hand-written SVG charts;
+Vitest for logic (e1RM, records, previous sets, movement grouping, coefficients, equivalents)
+plus a browser check of main flows; GitHub Pages hosting. Exercise data: Free Exercise DB
+JSON (The Unlicense) bundled at build time, images excluded; attribution in the About
+screen.
 
 ## Left to the builder
 
-Exact screen layout and styling (clean, dark-friendly, big touch targets), the seed list of
-common exercises, default rest times, plate set (default kg: 25, 20, 15, 10, 5, 2.5, 1.25;
-bar 20 kg), warm-up scheme (e.g. 40/60/80% of the working weight), and file structure.
+Screen layout and styling (clean, dark-friendly, large touch targets); exact coefficient
+values (sourced from common strength-ratio references, documented in the table file);
+default rest times; keyword rules for grouping; how custom exercises choose their group
+(owner picks group and equipment when creating one).
+
+## Calls made by the builder (owner may override)
+
+- Dumbbell exercises are logged **per dumbbell** (the number on the dumbbell).
+- "Usual reps" = the rep count of the owner's most recent completed working sets on the
+  source exercise; 8 if unknown.
+- Swapping an exercise mid-workout replaces it in **this workout only**; the routine is
+  unchanged unless the owner edits it.
+- Bodyweight exercises are logged with reps and optional added weight; they get
+  alternatives but no suggested weights.
+- "Recent" = last 12 weeks; older lifts are still used if nothing recent exists, with a
+  note "based on a lift from <date>".
