@@ -1,7 +1,7 @@
 # LiftLog: workout tracker (design)
 
 Date: 2026-12-13 · Revision 2 (owner changed scope: no history import, no plate calculator;
-added exercise database and equivalents) · Status: awaiting owner approval of revision 2
+added exercise database and equivalents) · Status: revision 2 approved by owner ("do your thing")
 
 ## Intent
 
