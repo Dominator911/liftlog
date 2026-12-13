@@ -26,6 +26,7 @@ export function searchExercises(
     return true;
   });
   const rank = (e: Exercise) => (query && e.name.toLowerCase().startsWith(query) ? 0 : 1);
+  if (!query) return hits.sort((a, b) => a.name.localeCompare(b.name));
   return hits.sort((a, b) => rank(a) - rank(b) || a.name.length - b.name.length || a.name.localeCompare(b.name));
 }
 

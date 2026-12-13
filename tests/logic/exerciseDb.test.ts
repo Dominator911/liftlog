@@ -31,3 +31,9 @@ test('custom exercises are searchable', () => {
   const r = searchExercises(allExercises([custom]), 'hammer chest');
   expect(r[0].id).toBe('custom:hammer-chest');
 });
+
+test('empty search lists alphabetically', () => {
+  const r = searchExercises(allExercises([]), '');
+  const names = r.slice(0, 20).map((e) => e.name);
+  expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+});

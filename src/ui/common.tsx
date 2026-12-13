@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Equipment, Exercise, Unit } from '../model/types';
 import { fromKg, toKg, formatNumber } from '../model/units';
 import { searchExercises } from '../logic/exerciseDb';
@@ -71,10 +71,12 @@ export const EQUIPMENT_LABEL: Record<Equipment, string> = {
 
 export function ExercisePicker(props: { all: Exercise[]; onPick: (e: Exercise) => void; onClose: () => void }) {
   const [q, setQ] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => { input.current?.focus(); }, []);
   const results = searchExercises(props.all, q).slice(0, 60);
   return (
     <Sheet title="Add exercise" onClose={props.onClose}>
-      <input class="search" placeholder="Search exercises" value={q} autoFocus
+      <input ref={input} class="search" placeholder="Search exercises" value={q}
         onInput={(e) => setQ((e.target as HTMLInputElement).value)} />
       <ul class="list">
         {results.map((e) => (
