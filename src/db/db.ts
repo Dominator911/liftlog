@@ -53,3 +53,18 @@ export async function saveActive(w: Workout | null): Promise<void> {
   if (w) await rawDb().put('active', w, 'current');
   else await rawDb().delete('active', 'current');
 }
+
+/** Save a finished workout to history and clear the in-progress one, all-or-nothing. */
+export async function commitFinished(w: Workout): Promise<void> {
+  const tx = rawDb().transaction(['workouts', 'active'], 'readwrite');
+  const done = tx.done;
+  done.catch(() => { /* reported through the awaits below */ });
+  try {
+    await tx.objectStore('workouts').put(w);
+    await tx.objectStore('active').delete('current');
+    await done;
+  } catch (e) {
+    try { tx.abort(); } catch { /* already finished */ }
+    throw e;
+  }
+}

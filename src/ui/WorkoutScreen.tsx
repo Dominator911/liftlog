@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { Workout } from '../model/types';
 import { DEFAULT_REST_SEC } from '../model/types';
 import { previousSets, detectPRs } from '../logic/stats';
+import { untickedFilled } from '../logic/activeWorkout';
 import { formatWeight } from '../model/units';
 import { useApp } from './store';
 import { ExercisePicker, NumInput, WeightInput, shown, fmtDuration } from './common';
@@ -64,7 +65,15 @@ export function WorkoutScreen({ nav }: { nav: Nav }) {
   const isPR = (ei: number, si: number) => prs.some((p) => p.exIndex === ei && p.setIndex === si);
 
   const finish = async () => {
-    const count = prs.length;
+    const n = untickedFilled(active);
+    if (n > 0) {
+      if (!confirm(`${n} set${n > 1 ? 's are' : ' is'} not ticked. Mark ${n > 1 ? 'them' : 'it'} done and finish?`)) return;
+      dispatch({ type: 'markFilledDone' });
+    } else if (!active.exercises.some((x) => x.sets.some((st) => st.done))) {
+      if (confirm('Nothing is logged. Discard this workout?')) { dispatch({ type: 'discard' }); setRestEnd(null); }
+      return;
+    }
+    const count = detectPRs(workouts, app.active ?? active).length;
     const saved = await app.finishActive();
     setRestEnd(null);
     if (saved) setSummary({ w: saved, prs: count });

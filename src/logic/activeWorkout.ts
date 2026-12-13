@@ -10,6 +10,7 @@ export type Action =
   | { type: 'updateSet'; exIndex: number; setIndex: number; patch: Partial<SetEntry> }
   | { type: 'removeSet'; exIndex: number; setIndex: number }
   | { type: 'rename'; name: string }
+  | { type: 'markFilledDone' }
   | { type: 'finish'; now: number }
   | { type: 'discard' };
 
@@ -61,6 +62,13 @@ export function reduce(state: Workout | null, a: Action): Workout | null {
       }));
     case 'removeSet':
       return mapEx(state, a.exIndex, (x) => ({ ...x, sets: x.sets.filter((_, j) => j !== a.setIndex) }));
+    case 'markFilledDone':
+      return {
+        ...state,
+        exercises: state.exercises.map((x) => ({
+          ...x, sets: x.sets.map((st) => (!st.done && (st.weightKg !== null || st.reps !== null) ? { ...st, done: true } : st)),
+        })),
+      };
     case 'rename':
       return { ...state, name: a.name };
     case 'finish':
@@ -75,3 +83,7 @@ export function reduce(state: Workout | null, a: Action): Workout | null {
       return null;
   }
 }
+
+/** Sets with something entered but not ticked. */
+export const untickedFilled = (w: Workout): number =>
+  w.exercises.flatMap((x) => x.sets).filter((st) => !st.done && (st.weightKg !== null || st.reps !== null)).length;

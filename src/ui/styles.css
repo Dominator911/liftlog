@@ -86,3 +86,4 @@ label.inline input { width: 90px; }
 .loading { padding: 40px; text-align: center; color: var(--muted); }
 .summary { text-align: center; }
 a { color: var(--accent); }
+.save-error { position: sticky; top: 0; z-index: 20; margin: 0; padding: 10px 14px; background: #7f1d1d; color: #fff; }

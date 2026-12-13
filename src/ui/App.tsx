@@ -22,7 +22,7 @@ export interface Nav {
 }
 
 function Shell() {
-  const { ready } = useApp();
+  const { ready, saveError } = useApp();
   const [tab, setTab] = useState<Tab>('workout');
   const [exerciseId, setExerciseId] = useState<string | null>(null);
   const nav: Nav = { tab, go: (t) => { setExerciseId(null); setTab(t); }, openExercise: setExerciseId };
@@ -31,6 +31,11 @@ function Shell() {
 
   return (
     <div class="app">
+      {saveError && (
+        <p class="save-error" role="alert">
+          Not saved — your phone's storage refused the last change. Keep this screen open and export a backup from Settings.
+        </p>
+      )}
       <main>
         {exerciseId ? (
           <ExerciseScreen id={exerciseId} onBack={() => setExerciseId(null)} nav={nav} />
